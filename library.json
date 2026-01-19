@@ -1,0 +1,19 @@
+{
+  "name": "SysClock",
+  "version": "1.0.0",
+  "description": "Bare-metal clock functions for CH32V003 and WCH RISC-V MCUs.",
+  "keywords": ["SysTick", "micros", "millis", "delay", "CH32V003", "WCH", "RISC-V", "bare-metal"],
+  "authors": {
+    "name": "A. Kolesov",
+    "maintainer": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AndyTakker/SysClock.git"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/AndyTakker/SysClock",
+  "frameworks": "*",
+  "platforms": ["wch-riscv"],
+  "headers": ["SysClock.h"]
+}
