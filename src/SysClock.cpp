@@ -9,6 +9,8 @@
 //------------------------------------------------------------------------------
 #include "SysClock.h"
 
+SysClock Sysclock;  // Глобальный объект для использования в коде сразу
+
 volatile uint32_t SysClock::overflow_count_ = 0;       // Счетчик переполнений
 volatile uint32_t SysClock::millis_ = 0;               // Счетчик миллисекунд
 SysClock::Callback SysClock::user_callback_ = nullptr; // Определение + инициализация
@@ -51,10 +53,12 @@ void SysClock::interruptHandler() {
   }
 }
 
-SysClock::SysClock() {}
+SysClock::SysClock() {
+  begin(nullptr);
+}
 
 //==============================================================================
-// Настройка системного таймера SysTick (См. CH32V003RM.PDF стр.48)
+// Настройка системного таймера SysTick (См. CH32V003RM.PDF стр.48) и TIM2
 //------------------------------------------------------------------------------
 void SysClock::begin(Callback callback) {
   SysClock::user_callback_ = callback; // Сохраняем callback
@@ -89,9 +93,9 @@ void SysClock::end() {
 // Останавливает исполнение программы до ожидания выполнения задержки на заданное
 // количестве миллисекунд.
 //------------------------------------------------------------------------------
-void SysClock::delay(uint32_t count) {
-  uint32_t start = millis();
-  while ((millis() - start) < count) {
+void SysClock::Delay_ms(uint32_t count) {
+  uint32_t start = Millis();
+  while ((Millis() - start) < count) {
     // Защита от переполнения встроена в вычитание
   }
 }
@@ -100,9 +104,9 @@ void SysClock::delay(uint32_t count) {
 // Останавливает исполнение программы до ожидания выполнения задержки на заданное
 // количестве микросекунд.
 //------------------------------------------------------------------------------
-void SysClock::delay_us(uint32_t count) {
-  uint32_t start = micros();
-  while ((micros() - start) < count) {
+void SysClock::Delay_us(uint32_t count) {
+  uint32_t start = Micros();
+  while ((Micros() - start) < count) {
     // Защита от переполнения встроена в вычитание
   }
 }
@@ -111,7 +115,7 @@ void SysClock::delay_us(uint32_t count) {
 // Возвращает текущее значение счетчика микросекунд.
 // Аналог micros() в Arduino.
 //------------------------------------------------------------------------------
-uint32_t SysClock::micros(void) {
+uint32_t SysClock::Micros(void) {
   uint32_t overflows1, counter1, overflows2;
 
   do {
@@ -132,7 +136,7 @@ uint32_t SysClock::micros(void) {
 // Возвращает текущее значение счетчика тиков - в миллисекундах.
 // Некий аналог millis() в Arduino.
 //------------------------------------------------------------------------------
-uint32_t SysClock::millis(void) {
+uint32_t SysClock::Millis(void) {
   return SysClock::millis_;
 }
 
