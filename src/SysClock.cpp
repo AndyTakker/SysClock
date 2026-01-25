@@ -48,7 +48,7 @@ void TIM2_IRQHandler(void) {
 //------------------------------------------------------------------------------
 void SysClock::interruptHandler() {
   SysClock::millis_++;
-  if (SysClock::user_callback_ != NULL) { // Вызываем пользовательский callback, если задан
+  if (SysClock::user_callback_ != nullptr) { // Вызываем пользовательский callback, если задан
     SysClock::user_callback_();           // Вызывается каждую миллисекунду
   }
 }

@@ -1,4 +1,5 @@
 #include "SysClock.h"
+#include <debug.h>
 
 volatile uint32_t counter = 0;
 // Пример функции, вызываемой в прерывании SysTick каждую миллисекунду.

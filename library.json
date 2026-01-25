@@ -1,6 +1,6 @@
 {
   "name": "SysClock",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Bare-metal clock functions for CH32V003 and WCH RISC-V MCUs.",
   "keywords": ["SysTick", "micros", "millis", "delay", "CH32V003", "WCH", "RISC-V", "bare-metal"],
   "authors": {
