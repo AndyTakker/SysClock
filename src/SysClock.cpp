@@ -1,4 +1,4 @@
-//==============================================================================
+//============================================================= (c) A.Kolesov ==
 // Принцип работы следующий:
 // Создаем экземпляр класса SysClock, который настраивает системный таймер SysTick.
 // Для прерываний используется обработчик SysTick_Handler(). В нем вызывается
@@ -9,11 +9,13 @@
 //------------------------------------------------------------------------------
 #include "SysClock.h"
 
-SysClock Sysclock;  // Глобальный объект для использования в коде сразу
-
-volatile uint32_t SysClock::overflow_count_ = 0;       // Счетчик переполнений
+SysClock Sysclock;                                     // Глобальный объект для использования в коде сразу
 volatile uint32_t SysClock::millis_ = 0;               // Счетчик миллисекунд
 SysClock::Callback SysClock::user_callback_ = nullptr; // Определение + инициализация
+
+#ifndef NO_SYSCLOCK_MICROS
+volatile uint32_t SysClock::overflow_count_ = 0; // Счетчик переполнений
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -28,6 +30,7 @@ void SysTick_Handler(void) {
   SysClock::interruptHandler();
 }
 
+#ifndef NO_SYSCLOCK_MICROS
 //==============================================================================
 // Обработчик прерывания по переполнению TIM2, для рассчета микросекунд до 32 бит
 //------------------------------------------------------------------------------
@@ -37,6 +40,8 @@ void TIM2_IRQHandler(void) {
     SysClock::overflow_count_++;
   }
 }
+#endif
+
 #ifdef __cplusplus
 }
 #endif
@@ -49,7 +54,7 @@ void TIM2_IRQHandler(void) {
 void SysClock::interruptHandler() {
   SysClock::millis_++;
   if (SysClock::user_callback_ != nullptr) { // Вызываем пользовательский callback, если задан
-    SysClock::user_callback_();           // Вызывается каждую миллисекунду
+    SysClock::user_callback_();              // Вызывается каждую миллисекунду
   }
 }
 
@@ -63,12 +68,14 @@ SysClock::SysClock() {
 void SysClock::begin(Callback callback) {
   SysClock::user_callback_ = callback; // Сохраняем callback
 
+  // Настройка SysTick
   NVIC_EnableIRQ(SysTick_IRQn);
   SysTick->SR &= ~(1 << 0);
   SysTick->CMP = (SystemCoreClock / 1000) - 1; // Прерывание каждую миллисекунду
   SysTick->CNT = 0;
   SysTick->CTLR = 0xF;
 
+#ifndef NO_SYSCLOCK_MICROS
   // Настройка TIM2 на 1 МГц (1 мкс тик) - для работы micros()
   RCC->APB1PCENR |= RCC_APB1Periph_TIM2;       // Включить тактирование TIM2
   TIM2->PSC = (SystemCoreClock / 1000000) - 1; // Частота 1мГц, т.е. 1мксек
@@ -80,12 +87,17 @@ void SysClock::begin(Callback callback) {
   TIM2->CTLR1 |= TIM_CEN;                      // Запустить таймер
   NVIC_EnableIRQ(TIM2_IRQn);                   // Настраиваем прерывание
 }
+#endif
 
 void SysClock::end() {
   NVIC_DisableIRQ(SysTick_IRQn); // Отключаем прерывания
-  NVIC_DisableIRQ(TIM2_IRQn);
   SysTick->CTLR = 0;
+
+#ifndef NO_SYSCLOCK_MICROS
+  NVIC_DisableIRQ(TIM2_IRQn);
   TIM2->CTLR1 = 0;
+#endif
+
   SysClock::user_callback_ = nullptr;
 }
 
@@ -100,6 +112,7 @@ void SysClock::Delay_ms(uint32_t count) {
   }
 }
 
+#ifndef NO_SYSCLOCK_MICROS
 //==============================================================================
 // Останавливает исполнение программы до ожидания выполнения задержки на заданное
 // количестве микросекунд.
@@ -117,7 +130,6 @@ void SysClock::Delay_us(uint32_t count) {
 //------------------------------------------------------------------------------
 uint32_t SysClock::Micros(void) {
   uint32_t overflows1, counter1, overflows2;
-
   do {
     overflows1 = SysClock::overflow_count_;
     counter1 = TIM2->CNT;
@@ -131,6 +143,7 @@ uint32_t SysClock::Micros(void) {
   }
   return (overflows1 * 65536UL) + counter1;
 }
+#endif
 
 //==============================================================================
 // Возвращает текущее значение счетчика тиков - в миллисекундах.
@@ -144,7 +157,9 @@ uint32_t SysClock::Millis(void) {
 // Сброс счетчиков микросекунд и миллисекунд и начало отсчета от нуля
 //------------------------------------------------------------------------------
 void SysClock::reset() {
+  SysClock::millis_ = 0;
+#ifndef NO_SYSCLOCK_MICROS
   SysClock::overflow_count_ = 0;
   TIM2->CNT = 0;
-  SysClock::millis_ = 0;
+#endif
 }
